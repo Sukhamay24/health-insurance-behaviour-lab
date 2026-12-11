@@ -28,7 +28,46 @@
       gap: 12px;
       flex-wrap: wrap;
     }
+.header-brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
 
+.header-logo {
+    width: 76px;
+    height: 76px;
+    object-fit: contain;
+    background: white;
+    border-radius: 50%;
+    padding: 4px;
+    flex-shrink: 0;
+}
+
+.header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+header .header-text h1 {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.2;
+}
+
+.header-subtitle {
+    margin: 0;
+    font-size: 14px;
+    color: #e8f2fa;
+}
+
+.header-tagline {
+    margin: 0;
+    font-size: 12px;
+    color: #d2e7dc;
+}
     header h1 { margin: 0; font-size: 22px; }
 
     button {
@@ -139,8 +178,19 @@
 <body>
 
 <header>
-  <h1>HIBL Customer Dashboard</h1>
-  <button id="logoutButton">Logout</button>
+    <div class="header-brand" style="display:flex; align-items:center; gap:18px; flex:1;">
+        <img src="hibl-favicon.png"
+             alt="HIBL Logo"
+             style="width:85px; height:85px; object-fit:contain; background:white; border-radius:50%; padding:4px;">
+
+        <div class="header-text">
+            <h1>Welcome to HIBL Customer Dashboard</h1>
+            <p class="header-subtitle">Health Insurance Behaviour Lab</p>
+            <p class="header-tagline">Practical Insights for Better Health Insurance Decisions</p>
+        </div>
+    </div>
+
+    <button id="logoutButton">Logout</button>
 </header>
 
 <main>
