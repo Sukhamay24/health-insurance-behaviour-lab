@@ -1,0 +1,544 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HIBL Customer Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #172033;
+    }
+
+    header {
+      background: #123f5d;
+      color: white;
+      padding: 18px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    header h1 { margin: 0; font-size: 22px; }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 11px 18px;
+      cursor: pointer;
+      background: #123f5d;
+      color: white;
+      font-size: 14px;
+    }
+
+    #logoutButton {
+      background: white;
+      color: #123f5d;
+      font-weight: bold;
+    }
+
+    main {
+      width: 92%;
+      max-width: 1150px;
+      margin: 25px auto;
+    }
+
+    .welcome, .section {
+      background: white;
+      padding: 22px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      box-shadow: 0 3px 14px #0000000c;
+    }
+
+    h2 {
+      color: #123f5d;
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .item {
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .item strong {
+      display: block;
+      margin-bottom: 7px;
+      color: #123f5d;
+    }
+
+    .muted { color: #64748b; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 550px;
+    }
+
+    th, td {
+      padding: 11px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 14px;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #123f5d;
+    }
+
+    a { color: #075985; }
+
+    #message {
+      padding: 15px;
+      background: #e0f2fe;
+      border-radius: 7px;
+      margin-bottom: 18px;
+    }
+
+    .error {
+      background: #fee2e2 !important;
+      color: #991b1b;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #64748b;
+    }
+
+    @media(max-width: 600px) {
+      header { padding: 16px; }
+      main { width: 94%; }
+      .welcome, .section { padding: 16px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>HIBL Customer Dashboard</h1>
+  <button id="logoutButton">Logout</button>
+</header>
+
+<main>
+  <div id="message">Checking your account...</div>
+
+  <div id="dashboard" hidden>
+
+    <section class="welcome">
+      <h2>Welcome, <span id="customerName">Customer</span></h2>
+      <p class="muted">Your private HIBL customer account.</p>
+    </section>
+
+    <section class="section">
+      <h2>My Profile</h2>
+      <div id="profile" class="grid"></div>
+    </section>
+
+    <section class="section">
+      <h2>My Policies</h2>
+      <div id="policies" class="grid"></div>
+    </section>
+
+    <section class="section">
+      <h2>My Family Members</h2>
+      <div id="family" class="grid"></div>
+    </section>
+
+    <section class="section">
+      <h2>My Claims</h2>
+      <div id="claims" class="grid"></div>
+    </section>
+
+    <section class="section">
+      <h2>Claim Financial Summary</h2>
+      <div id="claimTotals" class="grid"></div>
+    </section>
+
+    <section class="section">
+      <h2>Claim Components</h2>
+      <div id="components" class="table-wrap"></div>
+    </section>
+
+    <section class="section">
+      <h2>My Policy Documents</h2>
+      <div id="documents" class="grid"></div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  Health Insurance Behaviour Lab
+</footer>
+
+<script>
+  const SUPABASE_URL =
+    "https://luawddjhrcjnjqsojabh.supabase.co";
+
+  const SUPABASE_ANON_KEY =
+    "sb_publishable_eR_S0UxUyTsO5OHvjyja_g_58GQiNrx";
+
+  const BUCKET = "hibl-customer-documents";
+
+  const client = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
+
+  const message = document.getElementById("message");
+  const dashboard = document.getElementById("dashboard");
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[char]);
+  }
+
+  function showMessage(text, isError = false) {
+    message.textContent = text;
+    message.className = isError ? "error" : "";
+    message.hidden = false;
+  }
+
+  function formatDate(value) {
+    if (!value) return "Not available";
+
+    const date = new Date(value + "T00:00:00");
+
+    return Number.isNaN(date.getTime())
+      ? escapeHTML(value)
+      : date.toLocaleDateString("en-IN");
+  }
+
+  function formatMoney(value) {
+    if (value === null || value === undefined) return "Not available";
+
+    return Number(value).toLocaleString("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2
+    });
+  }
+
+  function renderCards(elementId, rows, fields, emptyText) {
+    const container = document.getElementById(elementId);
+
+    if (!rows || rows.length === 0) {
+      container.innerHTML =
+        `<p class="muted">${escapeHTML(emptyText)}</p>`;
+      return;
+    }
+
+    container.innerHTML = rows.map(row => `
+      <div class="item">
+        ${fields.map(([label, key, type]) => `
+          <div>
+            <strong>${escapeHTML(label)}</strong>
+            ${type === "money"
+              ? formatMoney(row[key])
+              : type === "date"
+                ? formatDate(row[key])
+                : escapeHTML(row[key] ?? "Not available")}
+          </div>
+        `).join("<br>")}
+      </div>
+    `).join("");
+  }
+
+  async function loadDashboard() {
+    try {
+      const { data: sessionData, error: sessionError } =
+        await client.auth.getSession();
+
+      if (sessionError || !sessionData.session) {
+        window.location.replace("customer-login.html");
+        return;
+      }
+
+      const user = sessionData.session.user;
+
+      showMessage("Verifying customer permissions...");
+
+      // Get the client_id from the authenticated user's own role.
+      const { data: role, error: roleError } = await client
+        .from("user_roles")
+        .select("client_id, role")
+        .eq("user_id", user.id)
+        .eq("role", "client")
+        .maybeSingle();
+
+      if (roleError || !role || !role.client_id) {
+        throw new Error("Customer account verification failed.");
+      }
+
+      const clientId = role.client_id;
+
+      // Fetch only the authenticated customer's own profile.
+      const { data: profile, error: profileError } = await client
+        .from("clients")
+        .select("id, full_name, email, mobile_number, alternate_mobile_number, address, city, state, pincode, whatsapp_number")
+        .eq("id", clientId)
+        .maybeSingle();
+
+      if (profileError || !profile) {
+        throw new Error("Customer profile could not be loaded.");
+      }
+
+      const { data: policies, error: policiesError } = await client
+        .from("policies")
+        .select("id, policy_number, insurer_name, product_name, policy_type, start_date, end_date, sum_insured, premium_amount, status, ncb_percentage, ncb_amount")
+        .eq("client_id", clientId);
+
+      if (policiesError) throw policiesError;
+
+      const { data: family, error: familyError } = await client
+        .from("family_members")
+        .select("id, full_name, relationship, date_of_birth, gender, mobile_number")
+        .eq("client_id", clientId);
+
+      if (familyError) throw familyError;
+
+      const policyIds = (policies || []).map(p => p.id);
+
+      let claims = [];
+      let totals = [];
+      let components = [];
+
+      if (policyIds.length > 0) {
+        const { data, error } = await client
+          .from("claims")
+          .select("id, policy_id, family_member_id, claim_date, claim_type, hospital_name, insurer_reference_number, claim_status")
+          .in("policy_id", policyIds);
+
+        if (error) throw error;
+        claims = data || [];
+
+        const { data: totalData, error: totalError } = await client
+          .from("claim_totals")
+          .select("claim_id, policy_id, family_member_id, claim_type, claim_status, total_hospital_bill, total_claimed_amount, total_approved_amount, total_paid_amount, total_out_of_pocket")
+          .in("policy_id", policyIds);
+
+        if (totalError) throw totalError;
+        totals = totalData || [];
+      }
+
+      const claimIds = claims.map(c => c.id);
+
+      if (claimIds.length > 0) {
+        const { data, error } = await client
+          .from("claim_components")
+          .select("id, claim_id, component_type, hospital_bill_amount, claimed_amount, approved_amount, paid_amount, out_of_pocket_amount")
+          .in("claim_id", claimIds);
+
+        if (error) throw error;
+        components = data || [];
+      }
+
+      const { data: documents, error: documentsError } = await client
+        .from("documents")
+        .select("id, document_name, document_type, storage_bucket, storage_path, mime_type, uploaded_at")
+        .eq("client_id", clientId)
+        .eq("document_type", "policy");
+
+      if (documentsError) throw documentsError;
+
+      // Render customer profile.
+      document.getElementById("customerName").textContent =
+        profile.full_name || "Customer";
+
+      renderCards("profile", [profile], [
+        ["Full Name", "full_name"],
+        ["Email", "email"],
+        ["Mobile", "mobile_number"],
+        ["Alternate Mobile", "alternate_mobile_number"],
+        ["WhatsApp", "whatsapp_number"],
+        ["Address", "address"],
+        ["City", "city"],
+        ["State", "state"],
+        ["PIN Code", "pincode"]
+      ], "Profile information not available.");
+
+      renderCards("policies", policies, [
+        ["Policy Number", "policy_number"],
+        ["Insurer", "insurer_name"],
+        ["Product", "product_name"],
+        ["Policy Type", "policy_type"],
+        ["Start Date", "start_date", "date"],
+        ["End Date", "end_date", "date"],
+        ["Sum Insured", "sum_insured", "money"],
+        ["Premium", "premium_amount", "money"],
+        ["Status", "status"],
+        ["NCB Percentage", "ncb_percentage"],
+        ["NCB Amount", "ncb_amount", "money"]
+      ], "No policy records available.");
+
+      renderCards("family", family, [
+        ["Name", "full_name"],
+        ["Relationship", "relationship"],
+        ["Date of Birth", "date_of_birth", "date"],
+        ["Gender", "gender"],
+        ["Mobile", "mobile_number"]
+      ], "No family member records available.");
+
+      renderCards("claims", claims, [
+        ["Claim Date", "claim_date", "date"],
+        ["Claim Type", "claim_type"],
+        ["Hospital", "hospital_name"],
+        ["Insurer Reference", "insurer_reference_number"],
+        ["Claim Status", "claim_status"]
+      ], "No claim records available.");
+
+      renderCards("claimTotals", totals, [
+        ["Claim ID", "claim_id"],
+        ["Hospital Bill", "total_hospital_bill", "money"],
+        ["Claimed Amount", "total_claimed_amount", "money"],
+        ["Approved Amount", "total_approved_amount", "money"],
+        ["Paid Amount", "total_paid_amount", "money"],
+        ["Out of Pocket", "total_out_of_pocket", "money"]
+      ], "No claim financial summary available.");
+
+      const componentContainer =
+        document.getElementById("components");
+
+      if (components.length === 0) {
+        componentContainer.innerHTML =
+          '<p class="muted">No claim component records available.</p>';
+      } else {
+        componentContainer.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Claim ID</th>
+                <th>Component</th>
+                <th>Bill</th>
+                <th>Claimed</th>
+                <th>Approved</th>
+                <th>Paid</th>
+                <th>Out of Pocket</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${components.map(c => `
+                <tr>
+                  <td>${escapeHTML(c.claim_id)}</td>
+                  <td>${escapeHTML(c.component_type)}</td>
+                  <td>${formatMoney(c.hospital_bill_amount)}</td>
+                  <td>${formatMoney(c.claimed_amount)}</td>
+                  <td>${formatMoney(c.approved_amount)}</td>
+                  <td>${formatMoney(c.paid_amount)}</td>
+                  <td>${formatMoney(c.out_of_pocket_amount)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      // Create short-lived links for the customer's own policy documents.
+      const documentContainer =
+        document.getElementById("documents");
+
+      if (!documents || documents.length === 0) {
+        documentContainer.innerHTML =
+          '<p class="muted">No policy documents available.</p>';
+      } else {
+        const documentCards = await Promise.all(
+          documents.map(async doc => {
+            const bucket = doc.storage_bucket || BUCKET;
+
+            if (bucket !== BUCKET || !doc.storage_path) {
+              return `
+                <div class="item">
+                  <strong>${escapeHTML(doc.document_name)}</strong>
+                  <p class="muted">Document link unavailable.</p>
+                </div>
+              `;
+            }
+
+            const { data, error } = await client.storage
+              .from(bucket)
+              .createSignedUrl(doc.storage_path, 60);
+
+            if (error || !data?.signedUrl) {
+              return `
+                <div class="item">
+                  <strong>${escapeHTML(doc.document_name)}</strong>
+                  <p class="muted">Document could not be opened.</p>
+                </div>
+              `;
+            }
+
+            return `
+              <div class="item">
+                <strong>${escapeHTML(doc.document_name)}</strong>
+                <p>${escapeHTML(doc.document_type)}</p>
+                <a href="${escapeHTML(data.signedUrl)}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                  Open Document
+                </a>
+              </div>
+            `;
+          })
+        );
+
+        documentContainer.innerHTML = documentCards.join("");
+      }
+
+      dashboard.hidden = false;
+      showMessage("Your customer account has been verified successfully.");
+
+    } catch (error) {
+      console.error("Customer Dashboard Error:", error);
+      showMessage(
+        "Unable to load your account information. Please contact HIBL support.",
+        true
+      );
+    }
+  }
+
+  document.getElementById("logoutButton")
+    .addEventListener("click", async () => {
+      const { error } = await client.auth.signOut();
+
+      if (error) {
+        showMessage("Logout failed. Please try again.", true);
+        return;
+      }
+
+      window.location.replace("customer-login.html");
+    });
+
+  loadDashboard();
+</script>
+
+</body>
+</html>
