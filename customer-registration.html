@@ -1,0 +1,530 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Registration | HIBL</title>
+  <meta name="description" content="Apply for HIBL customer registration.">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f7fa;
+      color: #173b52;
+    }
+
+    header {
+      background: #ffffff;
+      padding: 18px 20px;
+      border-bottom: 1px solid #dce6eb;
+    }
+
+    .header-inner {
+      max-width: 1000px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-inner img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+    }
+
+    .header-inner h2 {
+      margin: 0;
+      font-size: 21px;
+    }
+
+    nav {
+      margin-left: auto;
+    }
+
+    nav a {
+      color: #174b68;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 38px auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 14px;
+      box-shadow: 0 5px 25px rgba(20, 55, 75, 0.08);
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 28px;
+      color: #123d59;
+    }
+
+    .intro {
+      color: #526b7b;
+      line-height: 1.6;
+      margin-bottom: 25px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd9e1;
+      border-radius: 7px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: 2px solid #8ac7d1;
+      border-color: #16727a;
+    }
+
+    textarea {
+      min-height: 85px;
+      resize: vertical;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #657b89;
+      line-height: 1.5;
+    }
+
+    .captcha-area {
+      margin-top: 22px;
+      overflow-x: auto;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 22px;
+      padding: 14px;
+      background: #126d73;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0d555b;
+    }
+
+    button:disabled {
+      background: #879da1;
+      cursor: not-allowed;
+    }
+
+    #statusMessage {
+      display: none;
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 8px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .success {
+      display: block !important;
+      background: #e5f6eb;
+      color: #176334;
+      border: 1px solid #a9dbb8;
+    }
+
+    .error {
+      display: block !important;
+      background: #fff0ef;
+      color: #a12b26;
+      border: 1px solid #edc0bc;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #657b89;
+      font-size: 13px;
+    }
+
+    /* Honeypot field: hidden from genuine visitors */
+    .website-check {
+      position: absolute;
+      left: -10000px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .full {
+        grid-column: auto;
+      }
+
+      .card {
+        padding: 22px 18px;
+      }
+
+      .header-inner h2 {
+        font-size: 17px;
+      }
+    }
+  </style>
+
+  <script>
+    let turnstileToken = "";
+
+    function onTurnstileSuccess(token) {
+      turnstileToken = token;
+    }
+
+    function onTurnstileExpired() {
+      turnstileToken = "";
+    }
+
+    function onTurnstileError() {
+      turnstileToken = "";
+    }
+  </script>
+
+  <script
+    src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+    async
+    defer>
+  </script>
+</head>
+
+<body>
+
+<header>
+  <div class="header-inner">
+    <img
+      src="hibl-favicon.png"
+      alt="HIBL Logo"
+      onerror="this.style.display='none'">
+
+    <h2>Health Insurance Behaviour Lab</h2>
+
+    <nav>
+      <a href="index.html">Home</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+
+    <h1>Customer Registration</h1>
+
+    <p class="intro">
+      Complete this form to apply for HIBL customer registration.
+      Your application will be reviewed by the administrator.
+      Account access will be provided only after approval.
+    </p>
+
+    <form id="registrationForm">
+
+      <div class="form-grid">
+
+        <div class="field full">
+          <label for="full_name">Full Name *</label>
+          <input
+            type="text"
+            id="full_name"
+            name="full_name"
+            maxlength="150"
+            autocomplete="name"
+            required>
+        </div>
+
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            maxlength="254"
+            autocomplete="email">
+        </div>
+
+        <div class="field">
+          <label for="mobile_number">Mobile Number</label>
+          <input
+            type="tel"
+            id="mobile_number"
+            name="mobile_number"
+            maxlength="20"
+            autocomplete="tel">
+        </div>
+
+        <div class="field">
+          <label for="whatsapp_number">WhatsApp Number</label>
+          <input
+            type="tel"
+            id="whatsapp_number"
+            name="whatsapp_number"
+            maxlength="20">
+        </div>
+
+        <div class="field">
+          <label for="city">City</label>
+          <input
+            type="text"
+            id="city"
+            name="city"
+            maxlength="100"
+            autocomplete="address-level2">
+        </div>
+
+        <div class="field full">
+          <label for="address">Full Address</label>
+          <textarea
+            id="address"
+            name="address"
+            maxlength="1000"
+            autocomplete="street-address"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="state">State</label>
+          <input
+            type="text"
+            id="state"
+            name="state"
+            maxlength="100"
+            autocomplete="address-level1">
+        </div>
+
+        <div class="field">
+          <label for="pincode">PIN Code</label>
+          <input
+            type="text"
+            id="pincode"
+            name="pincode"
+            maxlength="10"
+            autocomplete="postal-code">
+        </div>
+
+      </div>
+
+      <p class="hint">
+        Please provide at least one contact detail:
+        Email Address or Mobile Number.
+      </p>
+
+      <!-- Honeypot spam protection -->
+      <div class="website-check" aria-hidden="true">
+        <label for="website">Leave this field empty</label>
+        <input
+          type="text"
+          id="website"
+          name="website"
+          tabindex="-1"
+          autocomplete="off">
+      </div>
+
+      <div class="captcha-area">
+        <div
+          class="cf-turnstile"
+          data-sitekey="0x4AAAAAAGhJC2cR32AzdjNn"
+          data-callback="onTurnstileSuccess"
+          data-expired-callback="onTurnstileExpired"
+          data-error-callback="onTurnstileError">
+        </div>
+      </div>
+
+      <button type="submit" id="submitButton">
+        Submit Registration Application
+      </button>
+
+      <div
+        id="statusMessage"
+        role="status"
+        aria-live="polite">
+      </div>
+
+    </form>
+  </div>
+</main>
+
+<footer>
+  Health Insurance Behaviour Lab
+</footer>
+
+<script>
+  const REGISTRATION_API =
+    "https://luawddjhrcjnjqsojabh.supabase.co/functions/v1/customer-registration-api";
+
+  const form = document.getElementById("registrationForm");
+  const submitButton = document.getElementById("submitButton");
+  const statusMessage = document.getElementById("statusMessage");
+
+  function showMessage(message, type) {
+    statusMessage.textContent = message;
+    statusMessage.className = type;
+  }
+
+  form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    if (submitButton.disabled) return;
+
+    const fullName =
+      document.getElementById("full_name").value.trim();
+
+    const email =
+      document.getElementById("email").value.trim();
+
+    const mobile =
+      document.getElementById("mobile_number").value.trim();
+
+    if (!fullName) {
+      showMessage("Please enter your full name.", "error");
+      return;
+    }
+
+    if (!email && !mobile) {
+      showMessage(
+        "Please provide either an Email Address or Mobile Number.",
+        "error"
+      );
+      return;
+    }
+
+    if (!turnstileToken) {
+      showMessage(
+        "Please complete the Cloudflare security verification.",
+        "error"
+      );
+      return;
+    }
+
+    const payload = {
+      full_name: fullName,
+      email: email,
+      mobile_number: mobile,
+      whatsapp_number:
+        document.getElementById("whatsapp_number").value.trim(),
+      address:
+        document.getElementById("address").value.trim(),
+      city:
+        document.getElementById("city").value.trim(),
+      state:
+        document.getElementById("state").value.trim(),
+      pincode:
+        document.getElementById("pincode").value.trim(),
+      captcha_token: turnstileToken,
+      website:
+        document.getElementById("website").value
+    };
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Submitting...";
+    statusMessage.className = "";
+    statusMessage.textContent = "";
+
+    try {
+      const response = await fetch(REGISTRATION_API, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      let result = {};
+
+      try {
+        result = await response.json();
+      } catch (_) {
+        result = {};
+      }
+
+      if (!response.ok) {
+        const errorText =
+          result.message ||
+          result.error ||
+          "Your application could not be submitted. Please try again.";
+
+        throw new Error(errorText);
+      }
+
+      showMessage(
+        "Your registration application has been submitted successfully. " +
+        "It is now pending administrator review. " +
+        "Please wait for an update.",
+        "success"
+      );
+
+      form.reset();
+      turnstileToken = "";
+
+      if (window.turnstile) {
+        window.turnstile.reset();
+      }
+
+      submitButton.textContent = "Application Submitted";
+
+    } catch (error) {
+      showMessage(
+        error.message ||
+        "A network error occurred. Please try again.",
+        "error"
+      );
+
+      turnstileToken = "";
+
+      if (window.turnstile) {
+        window.turnstile.reset();
+      }
+
+      submitButton.disabled = false;
+      submitButton.textContent =
+        "Submit Registration Application";
+    }
+  });
+</script>
+
+</body>
+</html>
